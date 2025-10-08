@@ -1,0 +1,17 @@
+---
+title: "P8105 Data Science I - Homework 3"
+author: "Heng Hu (hh2648)"
+date: 2025-10-08
+output: github_document
+---
+
+
+Load packages
+
+```{r message = FALSE}
+library(tidyverse)
+```
+
+
+
+
