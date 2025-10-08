@@ -10,8 +10,98 @@ Load packages
 
 ```{r message = FALSE}
 library(tidyverse)
+library(forcats)
 ```
 
 
+## Problem 1
 
+```{r, message=FALSE}
+
+# Load the dataset
+library(p8105.datasets)
+data("instacart")
+
+# Explorer the dataset
+uniq_aisle = instacart |> 
+  select(aisle_id) |> 
+  distinct() |> 
+  arrange(aisle_id)
+
+most_order_aisle = instacart |> 
+  group_by(aisle_id, aisle) |> 
+  summarise(order_sum = n()) |> 
+  arrange(desc(order_sum))
+
+```
+
+This dataset has ``r ncol(instacart)`` variables and ``r nrow(instacart)`` observations. 
+
+* There are ``r count(uniq_aisle)`` aisles in the dataset. The aisles for ``r paste0(most_order_aisle[1, "aisle"], " (aisle #", most_order_aisle[1, "aisle_id"], ")")`` and ``r paste0(most_order_aisle[2, "aisle"], " (aisle #", most_order_aisle[2, "aisle_id"], ")")`` are the most items ordered from.
+
+* Make a plot that shows the number of items ordered in each aisle
+```{r, message=FALSE, fig.width=10, fig.height=7}
+
+# Create the plot
+most_order_aisle |> 
+  filter(order_sum > 10000) |> 
+  arrange(desc(order_sum)) |> 
+  mutate(aisle = str_to_title(aisle)) |> 
+  ggplot(aes(x = fct_reorder(aisle, order_sum, .desc = TRUE), y = order_sum)) +
+  geom_bar(stat = "identity") +
+  labs(title = "Number of Items Ordered Over 10,000 by Aisle",
+       y = "Number of Items Ordered") +
+  theme_minimal() +
+  theme(panel.grid.major = element_blank(),
+        panel.grid.minor = element_blank(), 
+        axis.ticks = element_line(),
+        axis.line.y = element_line(color = "black"),
+        axis.title.y = element_text(size = 12),
+        axis.text.y = element_text(size = 12),
+        axis.line.x = element_line(color = "black"),
+        axis.title.x = element_blank(),
+        axis.text.x = element_text(size = 12, angle = 60, hjust = 1)
+  )
+
+```
+
+* Make a table showing the three most popular items in each of the aisles “baking ingredients”, “dog food care”, and “packaged vegetables fruits”.
+```{r, message=FALSE}
+
+# Create the vector needed
+analy_aisles = c("baking ingredients", "dog food care", "packaged vegetables fruits")
+
+# Create the table
+instacart |> 
+  filter(aisle %in% analy_aisles) |> 
+  group_by(aisle, product_name) |> 
+  summarise(sum = n()) |> 
+  arrange(aisle, desc(sum)) |> 
+  slice_max(order_by = sum, n = 3) |>
+  mutate(aisle = ifelse(row_number() == 1, str_to_title(aisle), "")) |> 
+  knitr::kable(col.names = c("Aisle", "Product", "Number of Orders"))
+
+```
+
+* Make a table showing the mean hour of the day at which Pink Lady Apples and Coffee Ice Cream are ordered on each day of the week; format this table for human readers (i.e. produce a 2 x 7 table)
+```{r, message=FALSE}
+
+# Create vectors needed
+analy_items = c("Pink Lady Apples", "Coffee Ice Cream")
+week <- c("Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday")
+
+# Create the table
+instacart |> 
+  filter(product_name %in% analy_items) |> 
+  group_by(product_name, order_dow) |> 
+  summarise(mean_hour = mean(order_hour_of_day)) |> 
+  mutate(order_dow = factor(order_dow,
+                            levels = (0:6),
+                            labels = week)) |> 
+  pivot_wider(names_from = order_dow, 
+              values_from = mean_hour) |> 
+  knitr::kable(digits = 1,
+               col.names = c("Product", week))
+
+```
 
