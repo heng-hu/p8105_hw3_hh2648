@@ -16,7 +16,7 @@ library(forcats)
 
 ## Problem 1
 
-```{r, message=FALSE}
+```{r, message = FALSE}
 
 # Load the dataset
 library(p8105.datasets)
@@ -40,7 +40,8 @@ This dataset has ``r ncol(instacart)`` variables and ``r nrow(instacart)`` obser
 * There are ``r count(uniq_aisle)`` aisles in the dataset. The aisles for ``r paste0(most_order_aisle[1, "aisle"], " (aisle #", most_order_aisle[1, "aisle_id"], ")")`` and ``r paste0(most_order_aisle[2, "aisle"], " (aisle #", most_order_aisle[2, "aisle_id"], ")")`` are the most items ordered from.
 
 * Make a plot that shows the number of items ordered in each aisle
-```{r, message=FALSE, fig.width=10, fig.height=7}
+
+```{r, fig.width=10, fig.height=7}
 
 # Create the plot
 most_order_aisle |> 
@@ -49,8 +50,10 @@ most_order_aisle |>
   mutate(aisle = str_to_title(aisle)) |> 
   ggplot(aes(x = fct_reorder(aisle, order_sum, .desc = TRUE), y = order_sum)) +
   geom_bar(stat = "identity") +
+  scale_y_continuous(expand = c(0, 0)) +
   labs(title = "Number of Items Ordered Over 10,000 by Aisle",
-       y = "Number of Items Ordered") +
+       y = "Number of Items Ordered",
+       x = "Aisle") +
   theme_minimal() +
   theme(panel.grid.major = element_blank(),
         panel.grid.minor = element_blank(), 
@@ -59,14 +62,15 @@ most_order_aisle |>
         axis.title.y = element_text(size = 12),
         axis.text.y = element_text(size = 12),
         axis.line.x = element_line(color = "black"),
-        axis.title.x = element_blank(),
+        axis.title.x = element_text(size = 12),
         axis.text.x = element_text(size = 12, angle = 60, hjust = 1)
   )
 
 ```
 
 * Make a table showing the three most popular items in each of the aisles “baking ingredients”, “dog food care”, and “packaged vegetables fruits”.
-```{r, message=FALSE}
+
+```{r, message = FALSE}
 
 # Create the vector needed
 analy_aisles = c("baking ingredients", "dog food care", "packaged vegetables fruits")
@@ -78,13 +82,16 @@ instacart |>
   summarise(sum = n()) |> 
   arrange(aisle, desc(sum)) |> 
   slice_max(order_by = sum, n = 3) |>
-  mutate(aisle = ifelse(row_number() == 1, str_to_title(aisle), "")) |> 
-  knitr::kable(col.names = c("Aisle", "Product", "Number of Orders"))
+  mutate(aisle = ifelse(row_number() == 1, str_to_title(aisle), ""),
+         rank = row_number()) |> 
+  select(aisle, rank, everything()) |> 
+  knitr::kable(col.names = c("Aisle", "Rank", "Product", "Number of Orders"))
 
 ```
 
-* Make a table showing the mean hour of the day at which Pink Lady Apples and Coffee Ice Cream are ordered on each day of the week; format this table for human readers (i.e. produce a 2 x 7 table)
-```{r, message=FALSE}
+* Make a table showing the mean hour of the day at which Pink Lady Apples and Coffee Ice Cream are ordered on each day of the week.
+
+```{r, message = FALSE}
 
 # Create vectors needed
 analy_items = c("Pink Lady Apples", "Coffee Ice Cream")
@@ -105,3 +112,142 @@ instacart |>
 
 ```
 
+
+## Problem 2
+
+```{r message = FALSE}
+
+# Read and clean data
+rent = read_csv("./data/Zip_zori_uc_sfrcondomfr_sm_month_NYC.csv") |> 
+  pivot_longer(cols = (starts_with("20")),
+               names_to = "rent_date",
+               values_to = "rent_price") |> 
+  janitor::clean_names() |> 
+  filter(!is.na(rent_price)) |> 
+  rename(zip_code = region_name) |> 
+  separate(rent_date, c(paste0("rent_", c("year", "month", "day"))), remove = FALSE) |> 
+  mutate(county = trimws(gsub("County", "", county_name)),
+         rent_year = as.integer(rent_year),
+         rent_month = as.integer(rent_month),
+         rent_day = as.integer(rent_day),
+         rent_date = as.Date(rent_date)) |> 
+  select(-c(county_name, region_type, state_name))
+
+zip = read_csv("./data/Zip Codes.csv") |> 
+  janitor::clean_names() |> 
+  select(-file_date)
+
+# Merge two datasets and tidy
+full_rent = rent |> 
+  left_join(zip, by = c("zip_code", "county")) |> 
+  select(region_id, size_rank, zip_code, state, state_fips, city, metro, county, county_code, county_fips, neighborhood, everything())
+
+# Explorer the data
+zip_mon = full_rent |> 
+  distinct(county, neighborhood, zip_code, rent_date) |> 
+  group_by(county, neighborhood, zip_code) |> 
+  summarise(months = n()) |>
+  arrange(desc(months), county, neighborhood, zip_code)
+
+zip_116m = zip_mon |> 
+  filter(months == 116)
+
+zip_lt_10m = zip_mon |> 
+  filter(months < 10)
+
+```
+
+There are ``r nrow(zip_mon)`` ZIP codes have rental price information. Among them, ``r nrow(zip_116m)``are observed for 116 times, while ``r nrow(zip_lt_10m)`` ZIP codes are observed fewer than 10 times. 
+
+```{r, message = FALSE}
+
+# Create a table showing the average rental price in each borough and year.
+cty_avg_rent = full_rent |> 
+  group_by(county, rent_year) |> 
+  summarise(rent_avg = mean(rent_price)) |> 
+  pivot_wider(names_from = rent_year,
+              values_from = rent_avg) |> 
+  rename(County = county) |> 
+  arrange(desc(`2015`))
+
+cty_avg_rent |> 
+  knitr::kable(digits = 3)
+
+```
+
+Based on the table, ``r cty_avg_rent[1, "County"]`` County has the highest average rental price among the five counties, followed by ``r cty_avg_rent[2, "County"]`` County and ``r cty_avg_rent[3, "County"]`` County. Overall, rental prices in NYC increased significantly from 2015 to 2024. Although data for ``r cty_avg_rent[5, "County"]`` County is only available from 2020 to 2024, it also shows a notable upward trend during that period.
+
+```{r message = FALSE, warning = FALSE, fig.width=10, fig.height=7}
+
+# Make a plot showing NYC Rental Prices within ZIP codes for all available years across boroughs.
+full_rent |> 
+  group_by(county, zip_code, rent_year) |> 
+  summarise(rent_avg = mean(rent_price), .groups = "drop") |> 
+  ggplot(aes(x = rent_year, y = rent_avg, colour = county)) +
+  geom_jitter(width = 0.2, alpha = 0.5) +
+  geom_smooth(se = FALSE) +
+  labs(title = "Average Rent Trends in NYC (2015–2024)",
+       x = "Year",
+       y = "Average Rental Price") +
+  scale_x_continuous(breaks = 2015:2024) +
+  viridis::scale_color_viridis(
+    name = "County", 
+    discrete = TRUE) +
+  theme_minimal() +
+  theme(panel.grid.major.x = element_blank(),
+        panel.grid.minor = element_blank(), 
+        axis.ticks = element_line(),
+        axis.line.y = element_line(color = "black"),
+        axis.title.y = element_text(size = 14),
+        axis.text.y = element_text(size = 12),
+        axis.line.x = element_line(color = "black"),
+        axis.title.x = element_text(size = 14),
+        axis.text.x = element_text(size = 12),
+        legend.title = element_text(size = 14),
+        legend.text = element_text(size = 12),
+        legend.key.size = unit(1, "cm")
+  )
+
+```
+
+The plot illustrates a significant increase in rental prices across NYC after 2020 compared to the years prior. Among the five boroughs, Manhattan consistently has the highest rental prices, while the Bronx ranks lowest. In 2015, most rental prices ranged between $1,500 and $4,000, whereas by 2024, the range shifted upward to $2,000–$5,000. There is one ZIP code in Manhattan had extremely high rental price, reaching over $8,000 in 2024.
+
+
+
+```{r , message = FALSE, fig.width=10, fig.height=7}
+
+# Compute the average rental price within each ZIP code over each month in 2023 and make a plot.
+full_rent |> 
+  filter(rent_year == 2023) |> 
+  group_by(county, zip_code, rent_month) |> 
+  summarise(rent_avg = mean(rent_price)) |> 
+  mutate(rent_month = factor(rent_month, levels = 1:12, labels = month.abb)) |> 
+  rename(County = county) |> 
+  ggplot(aes(x = rent_month, y = rent_avg, group = zip_code, colour = County, shape = County)) +
+  geom_point(size = 2) +
+  geom_line(alpha = 0.8,) +
+  labs(title = "Average Rent Trends by ZIP Code in NYC in 2023",
+       x = "2023",
+       y = "Average Rental Price") +
+  viridis::scale_color_viridis(
+    name = "County", 
+    discrete = TRUE, 
+    option = "H") +
+  theme_minimal() +
+  theme(panel.grid.major.x = element_blank(),
+        panel.grid.minor = element_blank(), 
+        axis.ticks = element_line(),
+        axis.line.y = element_line(color = "black"),
+        axis.title.y = element_text(size = 14),
+        axis.text.y = element_text(size = 12),
+        axis.line.x = element_line(color = "black"),
+        axis.title.x = element_text(size = 14),
+        axis.text.x = element_text(size = 12),
+        legend.title = element_text(size = 14),
+        legend.text = element_text(size = 12),
+        legend.key.size = unit(1, "cm")
+  )
+
+```
+
+The plot shows that, most rental prices in NYC in 2023 ranged between $2,000 and $5,000, with a significant concentration of ZIP codes falling within the $2,000 to $2,500 bracket. This price range is especially common in Queens, Bronx, and Richmond. In contrast, Manhattan has the highest rental prices among all boroughs, with the highest average rental price reached to around $8,000 in Manhattan. Meanwhile, two ZIP codes in the Bronx recorded the lowest rental prices in the city, remaining under $2,000 throughout the year. Overall, rental prices remained relatively stable throughout the year, with a slightly increase observed between the beginning and end of 2023.
