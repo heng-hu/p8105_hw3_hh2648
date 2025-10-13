@@ -158,11 +158,12 @@ zip_lt_10m = zip_mon |>
 
 ```
 
-There are ``r nrow(zip_mon)`` ZIP codes have rental price information. Among them, ``r nrow(zip_116m)``are observed for 116 times, while ``r nrow(zip_lt_10m)`` ZIP codes are observed fewer than 10 times. 
+There are ``r nrow(zip_mon)`` ZIP codes have rental price information. Among them, ``r nrow(zip_116m)``were observed for 116 times, while ``r nrow(zip_lt_10m)`` ZIP codes were observed fewer than 10 times. The number of observations for a given ZIP code can be influenced by various factors, such as market activity, data availability, and population density.
+
+* Create a table showing the average rental price in each borough and year.
 
 ```{r, message = FALSE}
 
-# Create a table showing the average rental price in each borough and year.
 cty_avg_rent = full_rent |> 
   group_by(county, rent_year) |> 
   summarise(rent_avg = mean(rent_price)) |> 
@@ -176,11 +177,12 @@ cty_avg_rent |>
 
 ```
 
-Based on the table, ``r cty_avg_rent[1, "County"]`` County has the highest average rental price among the five counties, followed by ``r cty_avg_rent[2, "County"]`` County and ``r cty_avg_rent[3, "County"]`` County. Overall, rental prices in NYC increased significantly from 2015 to 2024. Although data for ``r cty_avg_rent[5, "County"]`` County is only available from 2020 to 2024, it also shows a notable upward trend during that period.
+Based on the table, ``r cty_avg_rent[1, "County"]`` County had the highest average rental price among the five counties, followed by ``r cty_avg_rent[2, "County"]`` County and ``r cty_avg_rent[3, "County"]`` County. Overall, rental prices in NYC increased significantly from 2015 to 2024. Although data for ``r cty_avg_rent[5, "County"]`` County is only available from 2020 to 2024, it also shows a notable upward trend during that period.
+
+* Make a plot showing NYC Rental Prices within ZIP codes for all available years across boroughs.
 
 ```{r, message = FALSE, warning = FALSE, fig.width=10, fig.height=7}
 
-# Make a plot showing NYC Rental Prices within ZIP codes for all available years across boroughs.
 p_year = full_rent |> 
   group_by(county, zip_code, rent_year) |> 
   summarise(rent_avg = mean(rent_price), .groups = "drop") |> 
@@ -213,13 +215,12 @@ p_year
 
 ```
 
-The plot illustrates a significant increase in rental prices across NYC after 2020 compared to the years prior. Among the five boroughs, Manhattan consistently has the highest rental prices, while the Bronx ranks lowest. In 2015, most rental prices ranged between $1,500 and $4,000, whereas by 2024, the range shifted upward to $2,000–$5,000. There is one ZIP code in Manhattan had extremely high rental price, reaching over $8,000 in 2024.
+The plot illustrates a significant increase in rental prices across NYC after 2020 compared to the years prior. Among the five boroughs, Manhattan consistently had the highest rental prices, while the Bronx ranked lowest. In 2015, most rental prices ranged between $1,500 and $4,000, whereas by 2024, the range shifted upward to $2,000–$5,000. There is one ZIP code in Manhattan had extremely high rental price, reaching over $8,000 in 2024.
 
-
+* Compute the average rental price within each ZIP code over each month in 2023 and make a plot.
 
 ```{r, message = FALSE, fig.width=10, fig.height=7}
 
-# Compute the average rental price within each ZIP code over each month in 2023 and make a plot.
 p_2023 = full_rent |> 
   filter(rent_year == 2023) |> 
   group_by(county, zip_code, rent_month) |> 
@@ -255,16 +256,18 @@ p_2023
 
 ```
 
-The plot shows that, most rental prices in NYC in 2023 ranged between $2,000 and $5,000, with a significant concentration of ZIP codes falling within the $2,000 to $2,500 bracket. This price range is especially common in Queens, Bronx, and Richmond. In contrast, Manhattan has the highest rental prices among all boroughs, with the highest average rental price reached to around $8,000 in Manhattan. Meanwhile, two ZIP codes in the Bronx recorded the lowest rental prices in the city, remaining under $2,000 throughout the year. Overall, rental prices remained relatively stable throughout the year, with a slightly increase observed between the beginning and end of 2023.
+The plot shows that, most rental prices in NYC in 2023 ranged between $2,000 and $5,000, with a significant concentration of ZIP codes falling within $2,000–$2,500. This price range was especially common in Queens, Bronx, and Richmond. In contrast, Manhattan had the highest rental prices among all boroughs, with one ZIP code having the highest average rental price reached to around $8,000 in Manhattan. Meanwhile, two ZIP codes in the Bronx recorded the lowest rental prices in the city, remaining under $2,000 throughout the year. Overall, rental prices remained relatively stable throughout the year, with a slightly increase observed between the beginning and end of 2023.
+
+* Combine two plots and output
 
 ```{r, message = FALSE, warning = FALSE, fig.width=10, fig.height=14}
 
-# Combine two plots and output
 p_comb = p_year / p_2023
 ggsave("./results/rental_price.png", p_comb, width = 10, height = 14, dpi = 600, bg = "white")
 p_comb
 
 ```
+
 
 ## Problem 3
 
@@ -365,7 +368,7 @@ full_mims |>
 
 ```
 
-The trend lines in the plot indicate a general decline in MIMS values with increasing age. In the "Less than High School" group, 20-year-old participants exhibited the highest MIMS values, with men showing an additional peak around age 60. In the "High School Equivalent" group, both men and women reached peak MIMS values around age 40, with women displaying significantly MIMS values than men across all ages. Similarly, in the "More than High School" group, women maintained higher MIMS values than men across all ages. In this group, men's MIMS values began to decline after age 50, while women's MIMS values started to decrease after age 60.
+The trend lines in the plot indicate a general decline in MIMS values with increasing age. In the "Less than High School" group, 20-year-old participants exhibited the highest MIMS values, with men showing an additional peak around age 60. In the "High School Equivalent" group, both men and women reached peak MIMS values around age 40, with women displaying significantly higher MIMS values than men across all ages. Similarly, in the "More than High School" group, women maintained higher MIMS values than men across all ages. In this group, men's MIMS values began to decline after age 50, while women's MIMS values started to decrease after age 60.
 
 * Make a three-panel plot that shows the 24-hour activity time courses for each education level and use color to indicate sex. 
 
@@ -397,4 +400,4 @@ full_mims |>
 
 ```
 
-The plot shows that hourly summed MIMS values are lowest between the 1st and 6th hour, suggesting that most participants were asleep during this period. From the 6th to the 11th/12th hour, activity levels rise significantly, reaching the highest point of the day, and then remain relatively stable until around the 20th hour. After that, activity levels begin to decline. In the "Less than High School" and "High School Equivalent" groups, there is no significant difference in MIMS values between men and women. However, in the "More than High School" group, women exhibit slightly higher MIMS values than men, indicating greater physical activity during the day.
+As the data was collected starting at midnight, the plot shows that hourly summed MIMS values between the 1st and 6th hour are significant lower than during the rest of the day because most participants were asleep during this period. From the 6th to the 11th/12th hour, activity levels rise significantly, reaching the highest point of the day, and then remain relatively stable until around the 20th hour. After then, activity levels begin to decline. In the "Less than High School" and "High School Equivalent" groups, there is no significant difference in MIMS values between men and women. However, in the "More than High School" group, women exhibit slightly higher MIMS values than men, indicating greater physical activity during the day.
