@@ -141,14 +141,19 @@ zip = read_csv("./data/Zip Codes.csv") |>
 # Merge two datasets and tidy
 full_rent = rent |> 
   left_join(zip, by = c("zip_code", "county")) |> 
-  select(region_id, size_rank, zip_code, state, state_fips, city, metro, county, county_code, county_fips, neighborhood, everything())
+  mutate(borough = case_when(county == "New York" ~ "Manhattan",
+                             county == "Kings" ~ "Brooklyn",
+                             county == "Richmond" ~ "Staten Island",
+                             .default = county
+                             )) |> 
+  select(region_id, size_rank, zip_code, state, state_fips, city, metro, borough, county, county_code, county_fips, neighborhood, everything())
 
 # Explorer the data
 zip_mon = full_rent |> 
-  distinct(county, neighborhood, zip_code, rent_date) |> 
-  group_by(county, neighborhood, zip_code) |> 
+  distinct(borough, neighborhood, zip_code, rent_date) |> 
+  group_by(borough, neighborhood, zip_code) |> 
   summarise(months = n()) |>
-  arrange(desc(months), county, neighborhood, zip_code)
+  arrange(desc(months), borough, neighborhood, zip_code)
 
 zip_116m = zip_mon |> 
   filter(months == 116)
@@ -165,11 +170,11 @@ There are ``r nrow(zip_mon)`` ZIP codes have rental price information. Among the
 ```{r, message = FALSE}
 
 cty_avg_rent = full_rent |> 
-  group_by(county, rent_year) |> 
+  group_by(borough, rent_year) |> 
   summarise(rent_avg = mean(rent_price)) |> 
   pivot_wider(names_from = rent_year,
               values_from = rent_avg) |> 
-  rename(County = county) |> 
+  rename(Borough = borough) |> 
   arrange(desc(`2015`))
 
 cty_avg_rent |> 
@@ -177,16 +182,16 @@ cty_avg_rent |>
 
 ```
 
-Based on the table, ``r cty_avg_rent[1, "County"]`` County had the highest average rental price among the five counties, followed by ``r cty_avg_rent[2, "County"]`` County and ``r cty_avg_rent[3, "County"]`` County. Overall, rental prices in NYC increased significantly from 2015 to 2024. Although data for ``r cty_avg_rent[5, "County"]`` County is only available from 2020 to 2024, it also shows a notable upward trend during that period.
+Based on the table, ``r cty_avg_rent[1, "Borough"]`` had the highest average rental price among the five boroughs, followed by ``r cty_avg_rent[2, "Borough"]`` and ``r cty_avg_rent[3, "Borough"]``. Overall, rental prices in NYC increased significantly from 2015 to 2024. Although data for ``r cty_avg_rent[5, "Borough"]`` is only available from 2020 to 2024, it also shows a notable upward trend during that period.
 
 * Make a plot showing NYC Rental Prices within ZIP codes for all available years across boroughs.
 
 ```{r, message = FALSE, warning = FALSE, fig.width=10, fig.height=7}
 
 p_year = full_rent |> 
-  group_by(county, zip_code, rent_year) |> 
+  group_by(borough, zip_code, rent_year) |> 
   summarise(rent_avg = mean(rent_price), .groups = "drop") |> 
-  ggplot(aes(x = rent_year, y = rent_avg, colour = county)) +
+  ggplot(aes(x = rent_year, y = rent_avg, colour = borough)) +
   geom_jitter(width = 0.2, alpha = 0.5) +
   geom_smooth(se = FALSE) +
   labs(title = "Average Rent Trends in NYC (2015–2024)",
@@ -194,7 +199,7 @@ p_year = full_rent |>
        y = "Average Rental Price") +
   scale_x_continuous(breaks = 2015:2024) +
   viridis::scale_color_viridis(
-    name = "County", 
+    name = "Borough", 
     discrete = TRUE) +
   theme_minimal() +
   theme(panel.grid.major.x = element_blank(),
@@ -223,18 +228,18 @@ The plot illustrates a significant increase in rental prices across NYC after 20
 
 p_2023 = full_rent |> 
   filter(rent_year == 2023) |> 
-  group_by(county, zip_code, rent_month) |> 
+  group_by(borough, zip_code, rent_month) |> 
   summarise(rent_avg = mean(rent_price)) |> 
   mutate(rent_month = factor(rent_month, levels = 1:12, labels = month.abb)) |> 
-  rename(County = county) |> 
-  ggplot(aes(x = rent_month, y = rent_avg, group = zip_code, colour = County, shape = County)) +
+  rename(Borough = borough) |> 
+  ggplot(aes(x = rent_month, y = rent_avg, group = zip_code, colour = Borough, shape = Borough)) +
   geom_point(size = 2) +
   geom_line(alpha = 0.8,) +
   labs(title = "Average Rent Trends by ZIP Code in NYC in 2023",
        x = "2023",
        y = "Average Rental Price") +
   viridis::scale_color_viridis(
-    name = "County", 
+    name = "Borough", 
     discrete = TRUE, 
     option = "H") +
   theme_minimal() +
@@ -256,7 +261,7 @@ p_2023
 
 ```
 
-The plot shows that, most rental prices in NYC in 2023 ranged between $2,000 and $5,000, with a significant concentration of ZIP codes falling within $2,000–$2,500. This price range was especially common in Queens, Bronx, and Richmond. In contrast, Manhattan had the highest rental prices among all boroughs, with one ZIP code having the highest average rental price reached to around $8,000 in Manhattan. Meanwhile, two ZIP codes in the Bronx recorded the lowest rental prices in the city, remaining under $2,000 throughout the year. Overall, rental prices remained relatively stable throughout the year, with a slightly increase observed between the beginning and end of 2023.
+The plot shows that, most rental prices in NYC in 2023 ranged between $2,000 and $5,000, with a significant concentration of ZIP codes falling within $2,000–$2,500. This price range was especially common in Queens, Bronx, and Staten Island. In contrast, Manhattan had the highest rental prices among all boroughs, with one ZIP code having the highest average rental price reached to around $8,000 in Manhattan. Meanwhile, two ZIP codes in the Bronx recorded the lowest rental prices in the city, remaining under $2,000 throughout the year. Overall, rental prices remained relatively stable throughout the year, with a slightly increase observed between the beginning and end of 2023.
 
 * Combine two plots and output
 
